@@ -1,0 +1,41 @@
+name: Build and Deploy Lua HTML Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script repository
+        uses: actions/checkout@v4
+
+      - name: Fetch Lua milestone tags (minimal history)
+        run: |
+          git init /tmp/lua
+          git -C /tmp/lua remote add origin https://github.com/lua/lua.git
+          git -C /tmp/lua fetch --depth 1 origin \
+            refs/tags/v1.0:refs/tags/v1.0 \
+            refs/tags/v1.2:refs/tags/v1.2 \
+            refs/tags/v4.0:refs/tags/v4.0 \
+            refs/tags/v5.0:refs/tags/v5.0 \
+            refs/tags/v5.5.1:refs/tags/v5.5.1
+
+      - name: Generate Multi-Version Clickable HTML
+        run: |
+          python3 build_html.py /tmp/lua /tmp/site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
